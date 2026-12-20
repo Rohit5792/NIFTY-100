@@ -1,0 +1,4 @@
+local_secrets.py
+__pycache__/
+alerted.json
+signals_log.csv

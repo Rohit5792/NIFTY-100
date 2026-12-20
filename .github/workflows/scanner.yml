@@ -1,0 +1,52 @@
+name: Nifty100 1H scanner
+
+on:
+  schedule:
+    # Times are UTC (IST = UTC + 5:30). Runs Mon-Fri, a few minutes after each 1H candle closes:
+    # 10:20, 11:20, 12:20, 13:20, 14:20, 15:20 IST
+    - cron: "50 4-9 * * 1-5"
+    # 15:38 IST, after the last candle (15:15-15:30) closes
+    - cron: "8 10 * * 1-5"
+  workflow_dispatch: {}   # "Run workflow" button for a manual test
+
+concurrency:
+  group: scanner
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # remembers which alerts were already sent, so you never get the same one twice
+      - name: Restore sent-alerts memory
+        uses: actions/cache/restore@v4
+        with:
+          path: alerted.json
+          key: alerted-${{ github.run_id }}
+          restore-keys: alerted-
+
+      - name: Scan Nifty 100
+        env:
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scanner.py --cloud
+
+      - name: Save sent-alerts memory
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: alerted.json
+          key: alerted-${{ github.run_id }}
