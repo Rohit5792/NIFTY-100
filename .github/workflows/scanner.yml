@@ -7,7 +7,12 @@ on:
     - cron: "50 4-9 * * 1-5"
     # 15:38 IST, after the last candle (15:15-15:30) closes
     - cron: "8 10 * * 1-5"
-  workflow_dispatch: {}   # "Run workflow" button for a manual test
+  workflow_dispatch:      # "Run workflow" button for a manual run
+    inputs:
+      test_message:
+        description: "Only send a TEST message to Telegram/email (no scan)"
+        type: boolean
+        default: false
 
 concurrency:
   group: scanner
@@ -42,10 +47,15 @@ jobs:
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scanner.py --cloud
+        run: |
+          if [ "${{ inputs.test_message }}" = "true" ]; then
+            python scanner.py --test-alerts
+          else
+            python scanner.py --cloud
+          fi
 
       - name: Save sent-alerts memory
-        if: always()
+        if: always() && hashFiles('alerted.json') != ''
         uses: actions/cache/save@v4
         with:
           path: alerted.json

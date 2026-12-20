@@ -251,6 +251,22 @@ def market_open(now):
 
 
 def main():
+    if "--test-alerts" in sys.argv:
+        ok = False
+        if C.TELEGRAM_BOT_TOKEN and C.TELEGRAM_CHAT_ID:
+            r = requests.post(f"https://api.telegram.org/bot{C.TELEGRAM_BOT_TOKEN}/sendMessage",
+                              data={"chat_id": C.TELEGRAM_CHAT_ID,
+                                    "text": "Nifty100 scanner: Telegram alerts are working."}, timeout=15)
+            print("Telegram:", "sent" if r.ok else f"FAILED - {r.text}")
+            ok = ok or r.ok
+        else:
+            print("Telegram: TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set")
+        if C.EMAIL_FROM and C.EMAIL_APP_PASSWORD and C.EMAIL_TO:
+            ok = email("Nifty100 scanner: test email", "Email alerts are working.") or ok
+        else:
+            print("Email: EMAIL_FROM / EMAIL_APP_PASSWORD / EMAIL_TO not set")
+        sys.exit(0 if ok else 1)
+
     if "--test-email" in sys.argv:
         if not (C.EMAIL_FROM and C.EMAIL_APP_PASSWORD and C.EMAIL_TO):
             print("Fill EMAIL_FROM, EMAIL_APP_PASSWORD and EMAIL_TO in config.py first.")
